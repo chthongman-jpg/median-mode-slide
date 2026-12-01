@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>การวัดค่ากลางของข้อมูล (ต่อ)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1f2a44;--sub:#5a6785;--p:#2f6fed;--p2:#e8efff;--ok:#16a34a;--warn:#f59e0b;--line:#d6deee}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+.deck{height:100%;position:relative}
+.slide{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;padding:3vh 6vw 0;animation:in .35s ease;-webkit-overflow-scrolling:touch}
+.wrap{margin:auto;width:100%;padding-bottom:84px}
+.slide.active{display:flex;flex-direction:column}
+@keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(2rem,6vw,4rem);text-align:center;color:var(--p)}
+h2{font-size:clamp(1.4rem,3.4vw,2.2rem);margin-bottom:2vh;color:var(--p);border-left:8px solid var(--p);padding-left:14px}
+p,li{font-size:clamp(1rem,2.1vw,1.4rem);line-height:1.7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.5vh 1.8vw;margin-bottom:1.3vh}
+.hl{background:var(--p2);border-radius:10px;padding:2px 8px;font-weight:600}
+.cols{display:flex;gap:2vw;flex-wrap:wrap;align-items:flex-start}.cols>*{flex:1;min-width:260px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden;font-size:clamp(.9rem,1.9vw,1.25rem)}
+th{background:var(--p);color:#fff;padding:6px 8px}
+td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line)}
+tr.total td{font-weight:700;background:var(--p2)}
+.tag{display:inline-block;background:var(--warn);color:#fff;border-radius:20px;padding:2px 14px;font-weight:700;font-size:1rem;margin-bottom:1vh;align-self:flex-start}
+.tag.ok{background:var(--ok)}
+.note{color:var(--sub);font-size:clamp(.88rem,1.7vw,1.1rem)}
+.sg{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 3px}
+.sg b{font-family:'STIX Two Text','Times New Roman',serif;font-weight:400;font-size:1.55em}.sg small{font-size:.62em}
+.m{font-family:'STIX Two Text','Times New Roman',serif;font-style:italic;font-weight:400;font-size:1.1em}
+.sgm{font-family:'STIX Two Text','Times New Roman',serif;font-weight:400;font-size:1.15em}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px}
+.fr>span:first-child{border-bottom:2px solid var(--ink);padding:0 6px}.fr>span:last-child{padding:0 6px}
+.ov{text-decoration:overline}
+
+.task p{font-size:clamp(.92rem,1.8vw,1.2rem);line-height:1.6}
+button.reveal{background:var(--ok);color:#fff;border:0;border-radius:12px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer;margin:0 0 1vh}
+.hidden{display:none}
+.ans{background:#ecfdf3;border:1px solid #bbf0d0;border-radius:16px;padding:1.4vh 1.8vw}
+.st{display:flex;gap:12px;align-items:flex-start;margin-bottom:.8vh}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;margin-top:5px;font-size:.95rem}
+.pk{background:#fff3cd!important;font-weight:600}
+.nav{position:fixed;bottom:2vh;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:16px;z-index:5}
+.nav button{background:var(--p);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:1.3rem;cursor:pointer}
+.nav span{color:var(--sub);min-width:60px;text-align:center}
+.bar{position:fixed;top:0;left:0;height:5px;background:var(--p);transition:width .3s;z-index:6}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="deck">
+
+<section class="slide active">
+  <h1>การวัดค่ากลางของข้อมูล (ต่อ)</h1>
+</section>
+
+<section class="slide task">
+  <h2>มัธยฐาน (Me) : ข้อมูลไม่แจกแจงความถี่</h2>
+  <div class="card"><p><span class="hl">มัธยฐาน</span> (Median, Me) คือค่าของข้อมูลที่อยู่ <b>ตรงกลาง</b> เมื่อเรียงข้อมูลจากน้อยไปมาก (หรือมากไปน้อย) ข้อมูลครึ่งหนึ่งจะน้อยกว่า Me และอีกครึ่งหนึ่งจะมากกว่า Me</p></div>
+  <div class="st"><span class="num">1</span><p><b>เรียงข้อมูล</b> จากน้อยไปมาก แล้วนับตำแหน่ง 1, 2, 3, ...</p></div>
+  <div class="st"><span class="num">2</span><p><b>หาตำแหน่งของมัธยฐาน</b> จาก {{F|N + 1|2}} เมื่อ N คือจำนวนข้อมูลทั้งหมด แล้วอ่านค่าข้อมูลที่ตำแหน่งนั้น</p></div>
+  <div class="card"><p><b>หมายเหตุ</b> ถ้าตำแหน่งที่ได้เป็นทศนิยม .5 แปลว่ามัธยฐานอยู่ <b>ระหว่างสองตำแหน่ง</b> ให้นำข้อมูลสองค่านั้นมาหาค่าเฉลี่ยอีกครั้ง</p></div>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 1</span>
+  <h2>N เป็นจำนวนคี่</h2>
+  <div class="card"><p><b>โจทย์</b> จงหามัธยฐานของ 6, 3, 4, 9, 7, 8, 4</p></div>
+  <div class="st"><span class="num">1</span><p><b>เรียงข้อมูลจากน้อยไปมาก</b></p></div>
+  <table><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr>
+  <tr><td>ข้อมูล</td><td>3</td><td>4</td><td>4</td><td class="pk">6</td><td>7</td><td>8</td><td>9</td></tr></table>
+  <div class="st" style="margin-top:1vh"><span class="num">2</span><p><b>หาตำแหน่ง</b> N = 7 &nbsp; ตำแหน่ง = {{F|7 + 1|2}} = {{F|8|2}} = 4</p></div>
+  <p>ข้อมูลตำแหน่งที่ 4 คือ 6 ดังนั้น Me = <span class="hl">6</span></p>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 2</span>
+  <h2>N เป็นจำนวนคู่</h2>
+  <div class="card"><p><b>โจทย์</b> จงหามัธยฐานของ 15, 17, 19, 20, 18, 20</p></div>
+  <div class="st"><span class="num">1</span><p><b>เรียงข้อมูลจากน้อยไปมาก</b></p></div>
+  <table><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+  <tr><td>ข้อมูล</td><td>15</td><td>17</td><td class="pk">18</td><td class="pk">19</td><td>20</td><td>20</td></tr></table>
+  <div class="st" style="margin-top:1vh"><span class="num">2</span><p><b>หาตำแหน่ง</b> N = 6 &nbsp; ตำแหน่ง = {{F|6 + 1|2}} = {{F|7|2}} = 3.5 &nbsp; (อยู่ระหว่างตำแหน่งที่ 3 กับ 4)</p></div>
+  <div class="st"><span class="num">3</span><p><b>เฉลี่ยข้อมูลสองตำแหน่งนั้น</b> Me = {{F|18 + 19|2}} = {{F|37|2}} = <span class="hl">18.5</span></p></div>
+</section>
+
+<section class="slide task">
+  <h2>มัธยฐาน (Me) : ข้อมูลแจกแจงความถี่</h2>
+  <div class="st"><span class="num">1</span><p><b>หาความถี่สะสม</b> ของทุกชั้น</p></div>
+  <div class="st"><span class="num">2</span><p><b>หาตำแหน่งมัธยฐาน</b> = {{F|N|2}} แล้วดูในคอลัมน์ความถี่สะสมว่าตกอยู่ในชั้นใด (ชั้นแรกที่ความถี่สะสมถึงหรือเกิน {{F|N|2}}) ชั้นนั้นคือ <b>ชั้นมัธยฐาน</b></p></div>
+  <div class="st"><span class="num">3</span><p><b>แทนค่าในสูตร</b></p></div>
+  <div class="card"><p>Me = L + [ {{F|{{F|N|2}} − Σf<sub>L</sub>|f<sub>m</sub>}} ] × I</p></div>
+  <table><tr><th>สัญลักษณ์</th><th>ความหมาย</th></tr>
+  <tr><td>L</td><td>ขอบเขตล่างของชั้นมัธยฐาน</td></tr>
+  <tr><td>Σf<sub>L</sub></td><td>ความถี่สะสมของชั้นที่ต่ำกว่าชั้นมัธยฐาน (ชั้นก่อนหน้า)</td></tr>
+  <tr><td>f<sub>m</sub></td><td>ความถี่ของชั้นมัธยฐาน</td></tr>
+  <tr><td>I</td><td>ความกว้างของอันตรภาคชั้น</td></tr>
+  <tr><td>N</td><td>จำนวนข้อมูลทั้งหมด</td></tr></table>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 3</span>
+  <h2>คะแนนสอบวิชาสถิติ : หาชั้นมัธยฐาน</h2>
+  <table><tr><th>ช่วงคะแนน</th><th>f</th><th>ความถี่สะสม</th></tr>
+  <tr><td>30 – 39</td><td>2</td><td>2</td></tr>
+  <tr><td>40 – 49</td><td>3</td><td>2 + 3 = 5</td></tr>
+  <tr><td class="pk">50 – 59</td><td class="pk">15</td><td class="pk">5 + 15 = 20</td></tr>
+  <tr><td>60 – 69</td><td>8</td><td>20 + 8 = 28</td></tr>
+  <tr><td>70 – 79</td><td>7</td><td>28 + 7 = 35</td></tr>
+  <tr><td>80 – 89</td><td>3</td><td>35 + 3 = 38</td></tr>
+  <tr><td>90 – 99</td><td>2</td><td>38 + 2 = 40</td></tr>
+  <tr class="total"><td>รวม</td><td>N = 40</td><td></td></tr></table>
+  <div class="st" style="margin-top:1vh"><span class="num">1</span><p><b>ความถี่สะสม</b> บวกต่อเนื่องลงมาทีละชั้น (คอลัมน์ขวา)</p></div>
+  <div class="st"><span class="num">2</span><p><b>ตำแหน่งมัธยฐาน</b> = {{F|40|2}} = 20 ความถี่สะสมถึง 20 ครั้งแรกที่ชั้น <span class="hl">50 – 59</span> (ชั้นก่อนหน้าสะสมแค่ 5)</p></div>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 3</span>
+  <h2>คะแนนสอบวิชาสถิติ : แทนค่าในสูตร</h2>
+  <p class="note">หยิบค่าจากชั้นมัธยฐาน 50 – 59 และชั้นก่อนหน้า (40 – 49)</p>
+  <table><tr><th>สัญลักษณ์</th><th>ค่า</th><th>หยิบมาจากไหน</th></tr>
+  <tr><td>L</td><td class="pk">49.5</td><td>ขอบล่างของชั้น 50 – 59 = (49 + 50) ÷ 2</td></tr>
+  <tr><td>Σf<sub>L</sub></td><td class="pk">5</td><td>ความถี่สะสมของชั้น 40 – 49</td></tr>
+  <tr><td>f<sub>m</sub></td><td class="pk">15</td><td>ความถี่ของชั้น 50 – 59</td></tr>
+  <tr><td>I</td><td class="pk">10</td><td>ความกว้างชั้น 59.5 − 49.5</td></tr>
+  <tr><td>{{F|N|2}}</td><td class="pk">20</td><td>40 ÷ 2</td></tr></table>
+  <div class="card" style="margin-top:1vh"><p>Me = 49.5 + [ {{F|20 − 5|15}} ] × 10 = 49.5 + [ {{F|15|15}} ] × 10 = 49.5 + 10 = <span class="hl">59.5 คะแนน</span></p></div>
+</section>
+
+<section class="slide task">
+  <h2>สูตรมัธยฐานมาจากไหน (เทียบบัญญัติไตรยางศ์)</h2>
+  <div class="card"><p>ชั้นมัธยฐาน 50 – 59 มีขอบเขต 49.5 ถึง 59.5 (กว้าง 10 คะแนน) มีนักเรียน 15 คน</p></div>
+  <div class="st"><span class="num">1</span><p>ก่อนเข้าชั้นนี้มีนักเรียนสะสม 5 คน แต่เราต้องไปให้ถึงคนที่ 20 จึงต้องเดินเข้าชั้นนี้อีก 20 − 5 = <b>15 คน</b></p></div>
+  <div class="st"><span class="num">2</span><p>เทียบสัดส่วน : นักเรียน 15 คน (ทั้งชั้น) ครอบคลุม 10 คะแนน ดังนั้นนักเรียน 15 คน ครอบคลุม {{F|10 × 15|15}} = 10 คะแนน</p></div>
+  <div class="st"><span class="num">3</span><p>เริ่มจากขอบล่าง 49.5 แล้วเพิ่มอีก 10 : Me = 49.5 + 10 = <span class="hl">59.5</span></p></div>
+  <p class="note">คือเรื่องเดียวกับสูตร : เพิ่ม = {{F|N ÷ 2 − Σf<sub>L</sub>|f<sub>m</sub>}} × I</p>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 4</span>
+  <h2>ค่าใช้จ่ายรายวันของนักเรียน 20 คน</h2>
+  <table><tr><th>ค่าใช้จ่าย (บาท)</th><th>f</th><th>ความถี่สะสม</th></tr>
+  <tr><td>51 – 60</td><td>1</td><td>1</td></tr>
+  <tr><td>61 – 70</td><td>6</td><td>7</td></tr>
+  <tr><td class="pk">71 – 80</td><td class="pk">8</td><td class="pk">15</td></tr>
+  <tr><td>81 – 90</td><td>5</td><td>20</td></tr></table>
+  <div class="st" style="margin-top:1vh"><span class="num">1</span><p><b>{{F|N|2}}</b> = 20 ÷ 2 = 10 &nbsp; ความถี่สะสมถึง 10 ที่ชั้น <b>71 – 80</b> (ก่อนหน้าสะสม 7 ซึ่งยังไม่ถึง 10)</p></div>
+  <div class="st"><span class="num">2</span><p><b>หยิบค่า</b> L = 70.5, Σf<sub>L</sub> = 7, f<sub>m</sub> = 8, I = 10</p></div>
+  <div class="st"><span class="num">3</span><p>Me = 70.5 + [ {{F|10 − 7|8}} ] × 10 = 70.5 + {{F|3|8}} × 10 = 70.5 + 3.75 = <span class="hl">74.25 บาท</span></p></div>
+</section>
+
+<section class="slide task">
+  <h2>ฐานนิยม (Mo) : ข้อมูลไม่แจกแจงความถี่</h2>
+  <div class="card"><p><span class="hl">ฐานนิยม</span> (Mode, Mo) คือค่าของข้อมูลที่ <b>ซ้ำกันมากที่สุด</b> (มีความถี่สูงสุด) วิธีหา : นับว่าแต่ละค่าซ้ำกี่ครั้ง แล้วเลือกค่าที่ซ้ำมากสุด</p></div>
+  <table><tr><th>ข้อมูล</th><th>นับความถี่</th><th>ฐานนิยม</th></tr>
+  <tr><td>2, 2, 5, 7, 8, 8, 8, 9, 9, 11, 12</td><td>8 ซ้ำ 3 ครั้ง (มากสุด)</td><td class="pk">8</td></tr>
+  <tr><td>2, 3, 6, 6, 6, 8, 9, 9, 9</td><td>6 ซ้ำ 3 ครั้ง และ 9 ซ้ำ 3 ครั้ง</td><td class="pk">6 และ 9 (มี 2 ค่า)</td></tr>
+  <tr><td>2, 5, 7, 8, 9, 12, 15</td><td>ทุกค่าซ้ำ 1 ครั้งเท่ากัน</td><td class="pk">ไม่มีฐานนิยม</td></tr></table>
+  <p class="note" style="margin-top:1vh">ฐานนิยมมีได้หลายค่า หรือไม่มีเลยก็ได้ และใช้กับข้อมูลเชิงคุณภาพได้ เช่น สีที่เด็กชอบมากที่สุด</p>
+</section>
+
+<section class="slide task">
+  <h2>ฐานนิยม (Mo) : ข้อมูลแจกแจงความถี่</h2>
+  <div class="st"><span class="num">1</span><p><b>หาชั้นฐานนิยม</b> คือชั้นที่มีความถี่ (f) สูงสุด</p></div>
+  <div class="st"><span class="num">2</span><p><b>แทนค่าในสูตร</b></p></div>
+  <div class="card"><p>Mo = L + [ {{F|Δ<sub>1</sub>|Δ<sub>1</sub> + Δ<sub>2</sub>}} ] × I</p></div>
+  <table><tr><th>สัญลักษณ์</th><th>ความหมาย</th></tr>
+  <tr><td>L</td><td>ขอบเขตล่างของชั้นฐานนิยม</td></tr>
+  <tr><td>Δ<sub>1</sub></td><td>f ของชั้นฐานนิยม − f ของชั้นที่อยู่ก่อนหน้า (ต่ำกว่า)</td></tr>
+  <tr><td>Δ<sub>2</sub></td><td>f ของชั้นฐานนิยม − f ของชั้นที่อยู่ถัดไป (สูงกว่า)</td></tr>
+  <tr><td>I</td><td>ความกว้างของอันตรภาคชั้น</td></tr></table>
+  <p class="note" style="margin-top:1vh">ค่าประมาณแบบเร็ว : ใช้จุดกึ่งกลางของชั้นฐานนิยม = (ขอบล่าง + ขอบบน) ÷ 2</p>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 5</span>
+  <h2>คะแนนสอบวิชาสถิติ : หาฐานนิยม</h2>
+  <table><tr><th>ช่วงคะแนน</th><th>f</th><th>หมายเหตุ</th></tr>
+  <tr><td>30 – 39</td><td>2</td><td></td></tr>
+  <tr><td>40 – 49</td><td class="pk">3</td><td>ชั้นก่อนหน้า (นำไปหา Δ<sub>1</sub>)</td></tr>
+  <tr><td class="pk">50 – 59</td><td class="pk">15</td><td>f สูงสุด = ชั้นฐานนิยม</td></tr>
+  <tr><td>60 – 69</td><td class="pk">8</td><td>ชั้นถัดไป (นำไปหา Δ<sub>2</sub>)</td></tr>
+  <tr><td>70 – 79</td><td>7</td><td></td></tr>
+  <tr><td>80 – 89</td><td>3</td><td></td></tr>
+  <tr><td>90 – 99</td><td>2</td><td></td></tr></table>
+  <p style="margin-top:1vh">L = 49.5 &nbsp; Δ<sub>1</sub> = 15 − 3 = 12 &nbsp; Δ<sub>2</sub> = 15 − 8 = 7 &nbsp; I = 10</p>
+  <div class="card"><p>Mo = 49.5 + [ {{F|12|12 + 7}} ] × 10 = 49.5 + {{F|120|19}} ≈ 49.5 + 6.32 = <span class="hl">55.82 คะแนน</span></p>
+  <p class="note">ตรวจสอบ : ต้องอยู่ในชั้นฐานนิยม (49.5 ถึง 59.5) ซึ่ง 55.82 อยู่ในช่วง &nbsp; ค่าประมาณจากจุดกึ่งกลาง = (49.5 + 59.5) ÷ 2 = 54.5</p></div>
+</section>
+
+<section class="slide task">
+  <span class="tag">ตัวอย่างที่ 6</span>
+  <h2>ค่าใช้จ่ายรายวัน : หาฐานนิยม</h2>
+  <table><tr><th>ค่าใช้จ่าย (บาท)</th><th>f</th><th>หมายเหตุ</th></tr>
+  <tr><td>51 – 60</td><td>1</td><td></td></tr>
+  <tr><td>61 – 70</td><td class="pk">6</td><td>ชั้นก่อนหน้า</td></tr>
+  <tr><td class="pk">71 – 80</td><td class="pk">8</td><td>f สูงสุด = ชั้นฐานนิยม</td></tr>
+  <tr><td>81 – 90</td><td class="pk">5</td><td>ชั้นถัดไป</td></tr></table>
+  <p style="margin-top:1vh">L = 70.5 &nbsp; Δ<sub>1</sub> = 8 − 6 = 2 &nbsp; Δ<sub>2</sub> = 8 − 5 = 3 &nbsp; I = 10</p>
+  <div class="card"><p>Mo = 70.5 + [ {{F|2|2 + 3}} ] × 10 = 70.5 + {{F|2|5}} × 10 = 70.5 + 4 = <span class="hl">74.5 บาท</span></p>
+  <p class="note">ค่าประมาณจากจุดกึ่งกลางชั้น 71 – 80 = (70.5 + 80.5) ÷ 2 = 75.5 บาท</p></div>
+</section>
+
+<section class="slide task">
+  <h2>ความสัมพันธ์ของค่ากลาง</h2>
+  <div class="card"><p>สำหรับข้อมูลที่การกระจายไม่เบ้มากนัก มีความสัมพันธ์โดยประมาณ</p>
+  <p style="text-align:center">{{M}} − Mo = 3 ( {{M}} − Me )</p></div>
+  <div class="card"><p><b>ใช้อย่างไร</b> ถ้ารู้สองค่า หาค่าที่สามได้ เช่น {{M}} = 60 และ Me = 58</p>
+  <p>Mo = {{M}} − 3({{M}} − Me) = 60 − 3(60 − 58) = 60 − 6 = <span class="hl">54</span></p></div>
+  <div class="card"><p><b>ลองตรวจกับข้อมูลคะแนนสอบ</b> ({{M}} = 62.5, Me = 59.5, Mo ≈ 55.82)</p>
+  <p>ซ้าย : 62.5 − 55.82 = 6.68 &nbsp; ขวา : 3(62.5 − 59.5) = 9</p>
+  <p class="note">ใกล้เคียงกันแต่ไม่เท่าเป๊ะ เพราะเป็นความสัมพันธ์โดยประมาณ สังเกตว่า {{M}} &gt; Me &gt; Mo คือข้อมูลเบ้ขวา</p></div>
+</section>
+
+<section class="slide task">
+  <h2>ข้อสังเกตการใช้ค่ากลางของข้อมูล</h2>
+  <div class="st"><span class="num">1</span><p>{{M}} ใช้ข้อมูลทุกค่าคำนวณ แต่ Me และ Mo ใช้ข้อมูลเพียงบางค่า</p></div>
+  <div class="st"><span class="num">2</span><p>ถ้ามีค่าสุดโต่ง (สูงหรือต่ำมาก) จะกระทบ {{M}} แต่ไม่กระทบ Me และ Mo</p></div>
+  <div class="st"><span class="num">3</span><p>ตารางแจกแจงความถี่แบบเปิด (ไม่ระบุปลายชั้น) หา {{M}} ไม่ได้ แต่หา Me และ Mo ได้</p></div>
+  <div class="st"><span class="num">4</span><p>Me หาได้จากกราฟโค้งความถี่สะสม ส่วน Mo หาได้จากฮิสโทแกรม</p></div>
+  <div class="st"><span class="num">5</span><p>ข้อมูลเชิงคุณภาพ (เช่น สีที่ชอบ) หาได้เฉพาะ Mo</p></div>
+  <table><tr><th>ข้อมูล</th><th>{{M}}</th><th>Me</th></tr>
+  <tr><td>2, 3, 4, 5, 6</td><td>4</td><td>4</td></tr>
+  <tr><td>2, 3, 4, 5, <b>36</b> (เปลี่ยนค่าสุดท้าย)</td><td class="pk">10</td><td class="pk">4</td></tr></table>
+  <p class="note" style="margin-top:1vh">เปลี่ยนแค่ค่าเดียว {{M}} กระโดดจาก 4 เป็น 10 แต่ Me ยังเป็น 4</p>
+</section>
+
+<section class="slide task">
+  <span class="tag ok">แบบฝึกท้ายบท</span>
+  <h2>มัธยฐานและฐานนิยม</h2>
+  <div class="card">
+  <p>1. จงหามัธยฐานและฐานนิยมของ 12, 8, 15, 8, 10, 8, 14</p>
+  <p>2. จงหามัธยฐานของ 5, 9, 3, 7, 12, 10</p>
+  <p>3. จำนวนเล่มหนังสือที่นักเรียน 20 คนอ่านใน 1 ปี : 1–10 (3 คน), 11–20 (5 คน), 21–30 (9 คน), 31–40 (3 คน) จงหามัธยฐานและฐานนิยม</p>
+  <p>4. ข้อมูลชุดหนึ่งมี {{M}} = 50 และ Me = 48 จงหาค่าประมาณของ Mo</p>
+  <p>5. ข้อมูล 2, 3, 4, 5, 36 ควรใช้ค่ากลางใดบอกว่า "ข้อมูลโดยทั่วไป" เพราะเหตุใด</p></div>
+  <div class="ans hidden">
+    <p>1. เรียง 8, 8, 8, 10, 12, 14, 15 : N = 7 ตำแหน่ง (7+1) ÷ 2 = 4 จึง Me = <b>10</b> &nbsp; Mo = <b>8</b> (ซ้ำ 3 ครั้ง)</p>
+    <p>2. เรียง 3, 5, 7, 9, 10, 12 : N = 6 ตำแหน่ง (6+1) ÷ 2 = 3.5 Me = (7 + 9) ÷ 2 = <b>8</b></p>
+    <p>3. ความถี่สะสม 3, 8, 17, 20 &nbsp; N ÷ 2 = 10 ชั้นมัธยฐานคือ 21–30 (L = 20.5, Σf<sub>L</sub> = 8, f<sub>m</sub> = 9, I = 10)</p>
+    <p>Me = 20.5 + [(10 − 8) ÷ 9] × 10 = 20.5 + 2.22 = <b>22.72 เล่ม</b></p>
+    <p>ชั้นฐานนิยมคือ 21–30 : Δ<sub>1</sub> = 9 − 5 = 4, Δ<sub>2</sub> = 9 − 3 = 6 : Mo = 20.5 + [4 ÷ (4+6)] × 10 = 20.5 + 4 = <b>24.5 เล่ม</b></p>
+    <p>4. Mo = 50 − 3(50 − 48) = 50 − 6 = <b>44</b></p>
+    <p>5. ใช้ <b>มัธยฐาน</b> (= 4) เพราะ {{M}} = 10 ถูกค่า 36 ดึงให้สูง ทั้งที่ข้อมูลส่วนใหญ่อยู่แถว 2 ถึง 5</p>
+  </div>
+</section>
+
+</div>
+<div class="nav"><button onclick="go(-1)" aria-label="ก่อนหน้า">‹</button><span id="count"></span><button onclick="go(1)" aria-label="ถัดไป">›</button></div>
+<script>
+const D=document.querySelector('.deck');
+let h=D.innerHTML;
+h=h.replace(/\{\{S\|([^|}]*)\|([^}]*)\}\}/g,'<span class="sg"><small>$1</small><b>Σ</b><small>$2</small></span>');
+h=h.replace(/\{\{M\}\}/g,'<span class="ov">x</span>');
+for(let k=0;k<3;k++)h=h.replace(/\{\{F\|((?:(?!\{\{).)*?)\|((?:(?!\{\{).)*?)\}\}/gs,'<span class="fr"><span>$1</span><span>$2</span></span>');
+D.innerHTML=h;
+(function(){const w=document.createTreeWalker(D,NodeFilter.SHOW_TEXT),L=[];let n;
+while(n=w.nextNode()){const p=n.parentNode;if(/[A-Za-zΣ]/.test(n.nodeValue)&&!(p.tagName==='B'&&p.parentNode.classList.contains('sg')))L.push(n)}
+L.forEach(n=>{const f=document.createDocumentFragment();
+n.nodeValue.split(/([A-Za-z]+|Σ)/).forEach(s=>{if(!s)return;const e=document.createElement('span');
+if(s==='Σ'){e.className='sgm';e.textContent=s;f.appendChild(e)}
+else if(/^[A-Za-z]+$/.test(s)){e.className='m';e.textContent=s;f.appendChild(e)}
+else f.appendChild(document.createTextNode(s))});
+n.parentNode.replaceChild(f,n)})})();
+document.querySelectorAll('.ans').forEach(a=>{const b=document.createElement('button');b.className='reveal';b.textContent='ดูเฉลย';b.onclick=()=>{a.classList.toggle('hidden');fit();if(!a.classList.contains('hidden'))a.scrollIntoView({behavior:'smooth',block:'nearest'})};a.before(b)});
+const s=[...document.querySelectorAll('.slide')];let i=0;
+s.forEach(sl=>{const w=document.createElement('div');w.className='wrap';while(sl.firstChild)w.appendChild(sl.firstChild);sl.appendChild(w)});
+function fit(){const sl=s[i],w=sl.firstChild;w.style.zoom=1;
+if(innerWidth>=900&&innerHeight>=520){const k=Math.min(1,(sl.clientHeight*0.97-8)/w.offsetHeight);w.style.zoom=Math.max(k,.65)}}
+function show(){s.forEach((e,k)=>e.classList.toggle('active',k===i));s[i].scrollTop=0;fit();document.getElementById('count').textContent=(i+1)+' / '+s.length;document.getElementById('bar').style.width=((i+1)/s.length*100)+'%'}
+function go(d){i=Math.max(0,Math.min(s.length-1,i+d));show()}
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))go(1);if(['ArrowLeft','PageUp'].includes(e.key))go(-1)});
+show();
+addEventListener('resize',fit);addEventListener('load',fit);if(document.fonts)document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
